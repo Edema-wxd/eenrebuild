@@ -8,6 +8,7 @@ import {
   ProcessedCategory,
   PaginatedBlogPosts,
   ContentfulEntry,
+  BlogPostSitemapEntry,
 } from './types'
 import {
   processBlogPost,
@@ -132,6 +133,30 @@ export const getAllBlogPostSlugs = cache(async (): Promise<string[]> => {
   })
 
   return entries<BlogPostFields>(response).map((item) => item.fields.slug)
+})
+
+/**
+ * Get every post's slug, last-modified date and category ids (for the sitemap).
+ * lastModified is the editor-set updatedDate when present, otherwise Contentful's
+ * sys.updatedAt (set on every publish).
+ */
+export const getBlogPostSitemapEntries = cache(async (): Promise<BlogPostSitemapEntry[]> => {
+  const response = await contentfulClient.getEntries({
+    content_type: 'blogPost',
+    select: ['sys.id', 'sys.updatedAt', 'fields.slug', 'fields.updatedDate', 'fields.categories'],
+    limit: 1000,
+    include: 0, // Category links only need their sys.id
+  })
+
+  const items = response.items as unknown as (ContentfulEntry<
+    Pick<BlogPostFields, 'slug' | 'updatedDate' | 'categories'>
+  > & { sys: { updatedAt: string } })[]
+
+  return items.map((item) => ({
+    slug: item.fields.slug,
+    lastModified: new Date(item.fields.updatedDate ?? item.sys.updatedAt),
+    categoryIds: (item.fields.categories ?? []).map((cat) => cat.sys.id),
+  }))
 })
 
 /**

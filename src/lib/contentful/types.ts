@@ -119,6 +119,12 @@ export interface BlogPostPreview {
   featured: boolean
 }
 
+export interface BlogPostSitemapEntry {
+  slug: string
+  lastModified: Date
+  categoryIds: string[]
+}
+
 export interface PaginatedBlogPosts {
   posts: BlogPostPreview[]
   total: number
